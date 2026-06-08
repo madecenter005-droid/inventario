@@ -435,7 +435,9 @@ function carregarProdutos(endereco) {
   var lista = document.getElementById('cont-lista');
   lista.innerHTML = '<div class="sending"><div class="spinner"></div>Carregando produtos...</div>';
 
-  apiGet('produtos', { endereco: endereco }).then(function(data) {
+  var prodParams = { endereco: endereco };
+  if (TIPO_CONTAGEM === '2') prodParams.tipo = '2';
+  apiGet('produtos', prodParams).then(function(data) {
     produtosAtual = data.produtos || [];
     document.getElementById('cont-info').textContent = produtosAtual.length + ' produto' + (produtosAtual.length !== 1 ? 's' : '') + ' neste endereço';
 
