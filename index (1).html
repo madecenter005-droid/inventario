@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0C0F14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Inventário</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+<link rel="manifest" href="manifest.json">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0C0F14;--s1:#161B22;--s2:#1C2333;--bd:#2A3142;--pr:#3B82F6;--ok:#10B981;--warn:#F59E0B;--err:#EF4444;--tx:#E8ECF4;--tm:#8B95A8;--td:#5A6478;--wh:#FFFFFF;--r:14px}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.4;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+input,button,select{font-family:inherit;font-size:inherit}
+.screen{display:none;flex-direction:column;min-height:100vh;min-height:100dvh}.screen.active{display:flex}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--s1);position:sticky;top:0;z-index:50}
+.top h2{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.back{background:none;border:none;color:var(--pr);font-size:15px;font-weight:600;cursor:pointer;padding:8px 4px;white-space:nowrap}
+.body{flex:1;padding:16px;overflow-y:auto;padding-bottom:100px}
+.bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 16px 28px;background:linear-gradient(transparent,var(--bg) 20%);z-index:50}
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;width:100%;padding:16px;border:none;border-radius:var(--r);font-size:16px;font-weight:600;cursor:pointer;gap:8px}
+.btn-pr{background:var(--pr);color:var(--wh)}.btn-pr:disabled{opacity:.4}
+.btn-ok{background:var(--ok);color:var(--wh)}
+.btn-out{background:transparent;border:2px dashed var(--pr);color:var(--pr)}
+.btn-sec{background:var(--s1);border:1px solid var(--bd);color:var(--tx)}
+.btn-err{background:none;border:none;color:var(--err);font-size:13px;cursor:pointer;padding:8px;opacity:.7}
+.btn-sm{padding:12px 20px;width:auto;font-size:14px}
+/* Cards */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:10px}
+.card-t{font-size:16px;font-weight:600}.card-d{font-size:13px;color:var(--tm);margin-top:2px}
+/* Menu */
+.menu-btn{display:flex;align-items:center;gap:14px;width:100%;padding:18px 16px;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);color:var(--tx);cursor:pointer;text-align:left;margin-bottom:10px}
+.menu-btn .icon{font-size:28px;flex-shrink:0}.menu-btn .arrow{font-size:20px;color:var(--td)}
+.menu-btn .txt{flex:1}.menu-btn .txt span{display:block}.menu-btn .txt .t{font-size:16px;font-weight:600}.menu-btn .txt .d{font-size:12px;color:var(--tm);margin-top:2px}
+/* Stats */
+.stats{display:flex;gap:10px;margin-bottom:20px}
+.stat{flex:1;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:14px 10px;text-align:center}
+.stat .n{font-size:22px;font-weight:700;color:var(--pr);display:block}.stat .l{font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.5px}
+/* Input */
+.inp{width:100%;padding:14px 16px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;color:var(--tx);font-size:16px;outline:none}
+.inp:focus{border-color:var(--pr)}
+.inp-row{display:flex;gap:8px;margin-bottom:12px}
+.inp-row .inp{flex:1}.inp-row .btn{width:auto;padding:14px 24px}
+.label{font-size:13px;font-weight:600;color:var(--tm);margin-bottom:6px;display:block}
+/* Product card */
+.prod{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.prod.done{border-color:var(--ok);background:rgba(16,185,129,.06)}
+.prod-info{flex:1;min-width:0}.prod-info .code{font-size:14px;font-weight:700;color:var(--pr);font-family:'SF Mono','Fira Code',monospace}
+.prod-info .desc{font-size:13px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.prod-info .unit{font-size:11px;color:var(--td);margin-top:3px}
+.qty-inp{width:72px;padding:12px 8px;background:var(--s2);border:2px solid var(--bd);border-radius:12px;color:var(--tx);font-size:20px;font-weight:700;text-align:center;outline:none;flex-shrink:0}
+.qty-inp:focus{border-color:var(--pr)}
+/* Address item */
+.addr{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;margin-bottom:6px;cursor:pointer}
+.addr.done{border-color:var(--ok);background:rgba(16,185,129,.06)}
+.addr .code{font-size:15px;font-weight:600;font-family:monospace}.addr .meta{font-size:12px;color:var(--tm);margin-top:2px}
+.badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px}
+.badge-ok{color:var(--ok);background:rgba(16,185,129,.15)}.badge-warn{color:var(--warn);background:rgba(245,158,11,.15)}.badge-pend{color:var(--td)}
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--s2);color:var(--tx);padding:12px 24px;border-radius:12px;font-size:14px;font-weight:500;z-index:9999;border:1px solid var(--bd);box-shadow:0 8px 32px rgba(0,0,0,.4);max-width:90%;text-align:center;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+/* Modal */
+.modal-bg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--s1);border-radius:20px;padding:28px;max-width:360px;width:100%;border:1px solid var(--bd)}
+.modal h3{font-size:20px;font-weight:700;margin-bottom:8px}.modal p{font-size:14px;color:var(--tm);margin-bottom:16px;line-height:1.5}
+.modal-acts{display:flex;gap:10px;justify-content:flex-end}
+/* QR */
+#qr-reader{width:100%;max-width:400px;margin:0 auto}
+#qr-reader video{border-radius:12px!important}
+/* Header */
+.hero{padding:48px 24px 24px;text-align:center}.hero h1{font-size:28px;font-weight:700}.hero p{font-size:14px;color:var(--tm);margin-top:6px}
+/* Tipo contagem */
+.tipo-bar{display:flex;gap:8px;margin-bottom:16px}
+.tipo-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--s1);color:var(--tm);font-size:13px;font-weight:600;cursor:pointer;text-align:center}
+.tipo-btn.active{background:var(--pr);border-color:var(--pr);color:var(--wh)}
+/* Sending indicator */
+.sending{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;color:var(--tm);font-size:14px}
+.spinner{width:20px;height:20px;border:2px solid var(--bd);border-top:2px solid var(--pr);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Count mode header */
+.count-hdr{padding:12px 16px;border-bottom:1px solid var(--bd)}.count-hdr .t{font-size:14px;font-weight:600}.count-hdr .d{font-size:12px;color:var(--tm);margin-top:2px}
+.empty{text-align:center;color:var(--tm);padding:32px;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ═══ TELA: CONFIG ═══ -->
+<div id="scr-config" class="screen active">
+  <div class="hero">
+    <div style="font-size:48px;margin-bottom:12px">📦</div>
+    <h1>Inventário</h1>
+    <p>Contagem inteligente de estoque</p>
+  </div>
+  <div class="body">
+    <div class="card">
+      <label class="label">URL do Apps Script</label>
+      <input id="cfg-url" class="inp" placeholder="Cole a URL da implantação aqui" style="margin-bottom:16px;font-size:14px">
+      <label class="label">Nome do Conferente</label>
+      <input id="cfg-nome" class="inp" placeholder="Seu nome (ex: João Silva)" style="margin-bottom:20px">
+      <button class="btn btn-pr" onclick="salvarConfig()">Entrar</button>
+    </div>
+    <p style="font-size:12px;color:var(--td);text-align:center;margin-top:16px">
+      A URL é fornecida pelo gestor do inventário.<br>Configure uma vez — o app salva automaticamente.
+    </p>
+  </div>
+</div>
+
+<!-- ═══ TELA: MENU ═══ -->
+<div id="scr-menu" class="screen">
+  <div class="hero">
+    <h1>Inventário</h1>
+    <p id="menu-nome"></p>
+  </div>
+  <div style="padding:0 16px">
+    <div class="stats">
+      <div class="stat"><span class="n" id="st-prod">—</span><span class="l">Produtos</span></div>
+      <div class="stat"><span class="n" id="st-end">—</span><span class="l">Endereços</span></div>
+      <div class="stat"><span class="n" id="st-cont">—</span><span class="l">Contagens</span></div>
+    </div>
+  </div>
+  <div class="body" style="padding-top:0">
+    <button class="menu-btn" onclick="abrirEnderecos('1')">
+      <span class="icon">📍</span>
+      <div class="txt"><span class="t">1ª Contagem por Endereço</span><span class="d">Escaneie o QR ou digite o endereço</span></div>
+      <span class="arrow">→</span>
+    </button>
+    <button class="menu-btn" onclick="abrirEnderecos('2')">
+      <span class="icon">🔄</span>
+      <div class="txt"><span class="t">2ª Contagem (Recontagem)</span><span class="d">Itens que divergiram na 1ª contagem</span></div>
+      <span class="arrow">→</span>
+    </button>
+    <button class="menu-btn" onclick="abrirMostruario()">
+      <span class="icon">🏪</span>
+      <div class="txt"><span class="t">Contagem Mostruário</span><span class="d">Busque por código ou descrição</span></div>
+      <span class="arrow">→</span>
+    </button>
+    <div style="margin-top:24px">
+      <button class="btn-err" onclick="mostrarReconfig()" style="width:100%">⚙ Configurações</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TELA: SELEÇÃO DE ENDEREÇO ═══ -->
+<div id="scr-enderecos" class="screen">
+  <div class="top">
+    <button class="back" onclick="navegar('scr-menu')">← Menu</button>
+    <h2 id="end-title">Selecionar Endereço</h2>
+  </div>
+  <div style="padding:16px 16px 8px">
+    <button class="btn btn-out" onclick="abrirScanner()" style="margin-bottom:12px;font-size:17px">📷 Escanear QR Code</button>
+    <div class="inp-row">
+      <input id="end-input" class="inp" placeholder="Digite o endereço (ex: D1020302)" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')buscarEndereco()">
+      <button class="btn btn-pr" onclick="buscarEndereco()" style="font-weight:700">IR</button>
+    </div>
+    <input id="end-filtro" class="inp" placeholder="Filtrar endereços..." oninput="filtrarEnderecos()" style="font-size:14px">
+  </div>
+  <div id="end-lista" class="body" style="padding-top:8px"></div>
+  <div id="end-loading" class="sending" style="display:none"><div class="spinner"></div>Carregando endereços...</div>
+</div>
+
+<!-- ═══ TELA: CONTAGEM POR ENDEREÇO ═══ -->
+<div id="scr-contagem" class="screen">
+  <div class="top">
+    <button class="back" onclick="navegar('scr-enderecos')">← Voltar</button>
+    <h2 id="cont-titulo"></h2>
+  </div>
+  <div class="count-hdr">
+    <span class="t" id="cont-info"></span>
+    <span class="d">Contagem cega — sem estoque do sistema</span>
+  </div>
+  <div id="cont-lista" class="body"></div>
+  <div id="cont-sending" class="sending" style="display:none"><div class="spinner"></div>Enviando contagem...</div>
+  <div class="bottom">
+    <button id="btn-enviar" class="btn btn-pr" onclick="enviarContagem()" style="font-size:17px">Enviar Contagem</button>
+  </div>
+</div>
+
+<!-- ═══ TELA: MOSTRUÁRIO ═══ -->
+<div id="scr-mostruario" class="screen">
+  <div class="top">
+    <button class="back" onclick="navegar('scr-menu')">← Menu</button>
+    <h2>Mostruário</h2>
+  </div>
+  <div style="padding:16px">
+    <input id="most-busca" class="inp" placeholder="Código ou descrição do produto..." oninput="buscarProduto()">
+  </div>
+  <div id="most-lista" class="body" style="padding-top:0"></div>
+</div>
+
+<!-- ═══ TELA: SCANNER QR ═══ -->
+<div id="scr-scanner" class="screen">
+  <div class="top">
+    <button class="back" onclick="fecharScanner()">← Cancelar</button>
+    <h2>Escanear QR Code</h2>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div id="qr-reader"></div>
+    <p style="margin-top:16px;color:var(--tm);font-size:14px;text-align:center">Aponte a câmera para o QR Code do endereço</p>
+  </div>
+</div>
+
+<!-- ═══ MODAL RECONFIG ═══ -->
+<div id="modal-reconfig" class="modal-bg" style="display:none">
+  <div class="modal">
+    <h3>Configurações</h3>
+    <label class="label">URL do Apps Script</label>
+    <input id="reconfig-url" class="inp" style="margin-bottom:12px;font-size:14px">
+    <label class="label">Nome do Conferente</label>
+    <input id="reconfig-nome" class="inp" style="margin-bottom:20px">
+    <div class="modal-acts">
+      <button class="btn btn-sec btn-sm" onclick="fecharReconfig()">Cancelar</button>
+      <button class="btn btn-pr btn-sm" onclick="salvarReconfig()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR SCANNER LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+// ══════════════════════════════════════════════
+// ESTADO GLOBAL
+// ══════════════════════════════════════════════
+var API_URL = '';
+var CONFERENTE = '';
+var TIPO_CONTAGEM = '1';
+var enderecos = [];
+var produtosAtual = [];
+var enderecoAtual = '';
+var scanner = null;
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+(function init() {
+  API_URL = localStorage.getItem('inv_api_url') || '';
+  CONFERENTE = localStorage.getItem('inv_conferente') || '';
+  if (API_URL && CONFERENTE) {
+    document.getElementById('cfg-url').value = API_URL;
+    document.getElementById('cfg-nome').value = CONFERENTE;
+    navegar('scr-menu');
+    carregarStats();
+  }
+})();
+
+// ══════════════════════════════════════════════
+// NAVEGAÇÃO
+// ══════════════════════════════════════════════
+function navegar(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function toast(msg) {
+  var existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(function() { el.remove(); }, 2500);
+}
+
+// ══════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════
+function salvarConfig() {
+  var url = document.getElementById('cfg-url').value.trim();
+  var nome = document.getElementById('cfg-nome').value.trim();
+  if (!url) { toast('Cole a URL do Apps Script'); return; }
+  if (!nome) { toast('Digite seu nome'); return; }
+  API_URL = url;
+  CONFERENTE = nome;
+  localStorage.setItem('inv_api_url', url);
+  localStorage.setItem('inv_conferente', nome);
+  navegar('scr-menu');
+  carregarStats();
+}
+
+function mostrarReconfig() {
+  document.getElementById('reconfig-url').value = API_URL;
+  document.getElementById('reconfig-nome').value = CONFERENTE;
+  document.getElementById('modal-reconfig').style.display = 'flex';
+}
+
+function fecharReconfig() { document.getElementById('modal-reconfig').style.display = 'none'; }
+
+function salvarReconfig() {
+  var url = document.getElementById('reconfig-url').value.trim();
+  var nome = document.getElementById('reconfig-nome').value.trim();
+  if (!url || !nome) { toast('Preencha todos os campos'); return; }
+  API_URL = url; CONFERENTE = nome;
+  localStorage.setItem('inv_api_url', url);
+  localStorage.setItem('inv_conferente', nome);
+  fecharReconfig();
+  carregarStats();
+  toast('Configuração salva!');
+}
+
+// ══════════════════════════════════════════════
+// API — Comunicação com Google Sheets
+// ══════════════════════════════════════════════
+function apiGet(action, params) {
+  var url = API_URL + '?action=' + action;
+  if (params) {
+    Object.keys(params).forEach(function(k) { url += '&' + k + '=' + encodeURIComponent(params[k]); });
+  }
+  return fetch(url).then(function(r) { return r.json(); });
+}
+
+function apiPost(body) {
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(body)
+  }).then(function(r) { return r.json(); });
+}
+
+// ══════════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════════
+function carregarStats() {
+  document.getElementById('menu-nome').textContent = '👤 ' + CONFERENTE;
+  apiGet('stats').then(function(data) {
+    document.getElementById('st-prod').textContent = data.total_produtos || 0;
+    document.getElementById('st-end').textContent = data.total_enderecos || 0;
+    document.getElementById('st-cont').textContent = data.total_contagens || 0;
+  }).catch(function() {
+    toast('Erro ao conectar. Verifique a URL.');
+  });
+}
+
+// ══════════════════════════════════════════════
+// ENDEREÇOS
+// ══════════════════════════════════════════════
+function abrirEnderecos(tipo) {
+  TIPO_CONTAGEM = tipo;
+  var title = tipo === '1' ? '1ª Contagem' : '2ª Contagem';
+  document.getElementById('end-title').textContent = title;
+  navegar('scr-enderecos');
+  carregarEnderecos();
+}
+
+function carregarEnderecos() {
+  var lista = document.getElementById('end-lista');
+  var loading = document.getElementById('end-loading');
+  lista.innerHTML = '';
+  loading.style.display = 'flex';
+
+  var action = TIPO_CONTAGEM === '2' ? 'pendentes2a' : 'enderecos';
+  apiGet(action).then(function(data) {
+    loading.style.display = 'none';
+    if (TIPO_CONTAGEM === '2') {
+      // Agrupar pendentes por endereço
+      var divs = data.divergencias || [];
+      var porEnd = {};
+      divs.forEach(function(d) {
+        if (!porEnd[d.endereco]) porEnd[d.endereco] = [];
+        porEnd[d.endereco].push(d);
+      });
+      enderecos = Object.keys(porEnd).sort().map(function(e) {
+        return { endereco: e, total_produtos: porEnd[e].length, contados_1a: porEnd[e].length, contados_2a: 0 };
+      });
+      if (enderecos.length === 0) {
+        lista.innerHTML = '<p class="empty">Nenhum item pendente de 2ª contagem.</p>';
+      }
+    } else {
+      enderecos = data.enderecos || [];
+    }
+    renderEnderecos(enderecos);
+  }).catch(function(err) {
+    loading.style.display = 'none';
+    lista.innerHTML = '<p class="empty">Erro ao carregar: ' + err.message + '</p>';
+  });
+}
+
+function renderEnderecos(lista) {
+  var container = document.getElementById('end-lista');
+  container.innerHTML = '';
+  if (!lista.length) { container.innerHTML = '<p class="empty">Nenhum endereço encontrado.</p>'; return; }
+
+  lista.forEach(function(e) {
+    var isDone, badge;
+    if (TIPO_CONTAGEM === '1') {
+      isDone = e.contados_1a === e.total_produtos && e.contados_1a > 0;
+      if (isDone) badge = '<span class="badge badge-ok">✓ Contado</span>';
+      else if (e.contados_1a > 0) badge = '<span class="badge badge-warn">' + e.contados_1a + '/' + e.total_produtos + '</span>';
+      else badge = '<span class="badge badge-pend">Pendente</span>';
+    } else {
+      isDone = e.contados_2a === e.total_produtos && e.contados_2a > 0;
+      badge = isDone ? '<span class="badge badge-ok">✓ Recontado</span>' : '<span class="badge badge-warn">Recontar</span>';
+    }
+
+    var div = document.createElement('div');
+    div.className = 'addr' + (isDone ? ' done' : '');
+    div.innerHTML =
+      '<div><span class="code">' + e.endereco + '</span><span class="meta">' + e.total_produtos + ' produto' + (e.total_produtos !== 1 ? 's' : '') + '</span></div>' +
+      '<div>' + badge + '</div>';
+    div.onclick = function() { selecionarEndereco(e.endereco); };
+    container.appendChild(div);
+  });
+}
+
+function filtrarEnderecos() {
+  var termo = document.getElementById('end-filtro').value.toUpperCase().replace(/\./g, '');
+  if (!termo) { renderEnderecos(enderecos); return; }
+  var filtrados = enderecos.filter(function(e) {
+    return e.endereco.toUpperCase().indexOf(termo) > -1 || e.endereco.replace(/\./g, '').indexOf(termo) > -1;
+  });
+  renderEnderecos(filtrados);
+}
+
+function buscarEndereco() {
+  var input = document.getElementById('end-input').value.trim().toUpperCase();
+  if (!input) return;
+  selecionarEndereco(input);
+  document.getElementById('end-input').value = '';
+}
+
+// ══════════════════════════════════════════════
+// CONTAGEM POR ENDEREÇO
+// ══════════════════════════════════════════════
+function selecionarEndereco(endereco) {
+  enderecoAtual = endereco;
+  document.getElementById('cont-titulo').textContent = endereco;
+  navegar('scr-contagem');
+  carregarProdutos(endereco);
+}
+
+function carregarProdutos(endereco) {
+  var lista = document.getElementById('cont-lista');
+  lista.innerHTML = '<div class="sending"><div class="spinner"></div>Carregando produtos...</div>';
+
+  apiGet('produtos', { endereco: endereco }).then(function(data) {
+    produtosAtual = data.produtos || [];
+    document.getElementById('cont-info').textContent = produtosAtual.length + ' produto' + (produtosAtual.length !== 1 ? 's' : '') + ' neste endereço';
+
+    if (!produtosAtual.length) {
+      lista.innerHTML = '<p class="empty">Nenhum produto encontrado para "' + endereco + '"</p>';
+      return;
+    }
+
+    lista.innerHTML = '';
+    produtosAtual.forEach(function(p, idx) {
+      var jaContado = TIPO_CONTAGEM === '1' ? p.ja_contado_1a : p.ja_contado_2a;
+      var div = document.createElement('div');
+      div.className = 'prod' + (jaContado ? ' done' : '');
+      div.id = 'prod-' + idx;
+      div.innerHTML =
+        '<div class="prod-info">' +
+          '<span class="code">' + p.codigo + '</span>' +
+          '<span class="desc">' + p.descricao + '</span>' +
+          '<span class="unit">' + p.unidade + '</span>' +
+        '</div>' +
+        '<input type="number" inputmode="numeric" pattern="[0-9]*" class="qty-inp" id="qty-' + idx + '" placeholder="Qtd"' +
+        (jaContado ? ' value="✓"' : '') + '>';
+      lista.appendChild(div);
+    });
+  }).catch(function(err) {
+    lista.innerHTML = '<p class="empty">Erro: ' + err.message + '</p>';
+  });
+}
+
+function enviarContagem() {
+  var itens = [];
+  produtosAtual.forEach(function(p, idx) {
+    var input = document.getElementById('qty-' + idx);
+    var val = input ? input.value.trim() : '';
+    if (val !== '' && val !== '✓' && !isNaN(val)) {
+      itens.push({ codigo: p.codigo, quantidade: Number(val), endereco: p.endereco || enderecoAtual });
+    }
+  });
+
+  if (!itens.length) { toast('Preencha pelo menos uma quantidade'); return; }
+
+  var btnEnviar = document.getElementById('btn-enviar');
+  var sending = document.getElementById('cont-sending');
+  btnEnviar.disabled = true;
+  btnEnviar.textContent = 'Enviando...';
+  sending.style.display = 'flex';
+
+  apiPost({
+    action: 'contagem_lote',
+    conferente: CONFERENTE,
+    tipo: TIPO_CONTAGEM,
+    endereco: enderecoAtual,
+    itens: itens,
+    modo: 'ENDERECO'
+  }).then(function(data) {
+    sending.style.display = 'none';
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = 'Enviar Contagem';
+    if (data.error) { toast('Erro: ' + data.error); return; }
+    toast('✅ ' + data.registrados + ' itens enviados!');
+    navegar('scr-enderecos');
+    carregarEnderecos();
+  }).catch(function(err) {
+    sending.style.display = 'none';
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = 'Enviar Contagem';
+    toast('Erro de conexão: ' + err.message);
+  });
+}
+
+// ══════════════════════════════════════════════
+// MOSTRUÁRIO
+// ══════════════════════════════════════════════
+function abrirMostruario() {
+  navegar('scr-mostruario');
+  document.getElementById('most-busca').value = '';
+  document.getElementById('most-lista').innerHTML = '<p class="empty">Digite pelo menos 2 caracteres para buscar</p>';
+  document.getElementById('most-busca').focus();
+}
+
+var buscaTimer = null;
+function buscarProduto() {
+  var termo = document.getElementById('most-busca').value.trim();
+  if (termo.length < 2) {
+    document.getElementById('most-lista').innerHTML = '<p class="empty">Digite pelo menos 2 caracteres para buscar</p>';
+    return;
+  }
+  clearTimeout(buscaTimer);
+  buscaTimer = setTimeout(function() {
+    var lista = document.getElementById('most-lista');
+    lista.innerHTML = '<div class="sending"><div class="spinner"></div>Buscando...</div>';
+
+    apiGet('buscar_produto', { termo: termo }).then(function(data) {
+      var resultados = data.resultados || [];
+      if (!resultados.length) {
+        lista.innerHTML = '<p class="empty">Nenhum produto encontrado para "' + termo + '"</p>';
+        return;
+      }
+      lista.innerHTML = '';
+      resultados.forEach(function(p, idx) {
+        var div = document.createElement('div');
+        div.className = 'prod';
+        div.id = 'most-prod-' + idx;
+        div.innerHTML =
+          '<div class="prod-info">' +
+            '<span class="code">' + p.codigo + '</span>' +
+            '<span class="desc">' + p.descricao + '</span>' +
+            '<span class="unit">' + p.unidade + (p.endereco ? ' • ' + p.endereco : '') + '</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
+            '<input type="number" inputmode="numeric" pattern="[0-9]*" class="qty-inp" id="most-qty-' + idx + '" placeholder="Qtd">' +
+            '<button class="btn btn-pr" style="width:auto;padding:12px 16px;font-size:16px;font-weight:700" onclick="enviarMostruario(\'' + p.codigo + '\',' + idx + ')">OK</button>' +
+          '</div>';
+        lista.appendChild(div);
+      });
+    }).catch(function(err) {
+      lista.innerHTML = '<p class="empty">Erro: ' + err.message + '</p>';
+    });
+  }, 400);
+}
+
+function enviarMostruario(codigo, idx) {
+  var input = document.getElementById('most-qty-' + idx);
+  var val = input ? input.value.trim() : '';
+  if (!val || isNaN(val)) { toast('Digite a quantidade'); return; }
+
+  var btn = input.nextElementSibling;
+  btn.disabled = true;
+  btn.textContent = '...';
+
+  apiPost({
+    action: 'contagem',
+    conferente: CONFERENTE,
+    tipo: '1',
+    codigo: codigo,
+    endereco: 'MOSTRUARIO',
+    quantidade: Number(val),
+    modo: 'MOSTRUARIO'
+  }).then(function(data) {
+    if (data.error) { toast('Erro: ' + data.error); btn.disabled = false; btn.textContent = 'OK'; return; }
+    btn.textContent = '✓';
+    btn.style.background = '#10B981';
+    var card = document.getElementById('most-prod-' + idx);
+    if (card) card.classList.add('done');
+    toast('✅ ' + codigo + ' salvo!');
+  }).catch(function(err) {
+    btn.disabled = false;
+    btn.textContent = 'OK';
+    toast('Erro: ' + err.message);
+  });
+}
+
+// ══════════════════════════════════════════════
+// QR SCANNER
+// ══════════════════════════════════════════════
+function abrirScanner() {
+  navegar('scr-scanner');
+  var reader = document.getElementById('qr-reader');
+  reader.innerHTML = '';
+
+  try {
+    scanner = new Html5Qrcode('qr-reader');
+    scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      function onScan(text) {
+        fecharScanner();
+        // Tratar o valor escaneado
+        var endereco = text.trim().toUpperCase();
+        selecionarEndereco(endereco);
+      },
+      function onError() {}
+    ).catch(function(err) {
+      reader.innerHTML = '<div class="card" style="text-align:center"><p style="margin-bottom:12px">📷 Câmera não disponível</p><p style="font-size:13px;color:var(--tm)">Use Chrome no Android ou Safari no iPhone. Ou digite o endereço manualmente.</p></div>';
+    });
+  } catch (err) {
+    reader.innerHTML = '<div class="card" style="text-align:center"><p>Scanner não suportado neste navegador.</p></div>';
+  }
+}
+
+function fecharScanner() {
+  if (scanner) {
+    try { scanner.stop(); } catch (e) {}
+    scanner = null;
+  }
+  navegar('scr-enderecos');
+}
+
+</script>
+</body>
+</html>
